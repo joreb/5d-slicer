@@ -17,3 +17,6 @@ plugins/*.zip
 # Cloned dependencies (used as path dependencies)
 slicerx/
 solidcraft/
+
+# AGPL vendor profiles fetched for personal import (scripts/fetch-profiles.sh)
+profiles/
