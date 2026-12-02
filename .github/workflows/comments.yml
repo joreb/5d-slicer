@@ -1,0 +1,8 @@
+name: comments
+on: [push, pull_request]
+jobs:
+  ratchet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/lint_comments.py
