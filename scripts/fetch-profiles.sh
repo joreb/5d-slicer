@@ -1,16 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Downloads vendor printer profiles so *you* import them at run time. The AGPL-licensed
-# profile data is never linked into or bundled with the plugins: these files land in
-# profiles/ (git-ignored) and nothing ships them. You import the JSON yourself through
-# SolidCraft's SlicerX panel (Profiles > Import) or the exporter's profile_json field.
-#
-# Needs: curl.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-# Verified public sources (2026-12-02). slicerx resolves its vendor data per printer;
-# orca and bambu serve the raw vendor trees of OrcaSlicer and Bambu Studio.
 BASE_slicerx="https://raw.githubusercontent.com/joreb/slicerx/main/packages/profiles"
 BASE_orca="https://raw.githubusercontent.com/OrcaSlicer/OrcaSlicer/main/resources/profiles"
 BASE_bambu="https://raw.githubusercontent.com/bambulab/BambuStudio/master/resources/profiles"

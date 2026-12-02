@@ -1,9 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-//! SolidCraft panel plugin: a docked "SlicerX" panel.
-//!
-//! Entries: `configure` (save the slicing settings in the design), `import_profile` (an
-//! OrcaSlicer, Bambu Studio or SlicerX JSON profile), `slice` (slice the visible bodies, write
-//! G-code to the granted `output` folder, show the numbers in the panel) and `refresh`.
 
 wit_bindgen::generate!({ path: "wit", world: "panel-plugin" });
 
@@ -16,7 +11,6 @@ use slicer_backend::{BackendError, MeshSource, SliceJob, SliceSettings, SlicerBa
 use std::sync::atomic::{AtomicU32, Ordering};
 
 const PANEL: &str = "slicerx";
-/// Where the STL fallback lands inside the `output` folder grant.
 const TEMP_STL: &str = "_slicerx_tmp.stl";
 
 struct Plugin;
@@ -53,7 +47,6 @@ fn from_collect(e: CollectError) -> PluginError {
     }
 }
 
-/// The design's plugin document: `{settings, profile_name?, last_slice?}`.
 fn load_doc() -> Result<Value, PluginError> {
     let text = commands::run("storage.get", "{}")?;
     let reply: Value = serde_json::from_str(&text).map_err(|e| invalid("storage", e))?;
@@ -78,7 +71,6 @@ fn parse_params(params: &str) -> Result<Value, PluginError> {
     if params.trim().is_empty() { Ok(json!({})) } else { serde_json::from_str(params).map_err(|e| invalid("params", e)) }
 }
 
-/// A plain file name or relative path inside the granted folder: no root, no `..`.
 fn safe_relative(name: &str, field: &str) -> Result<String, PluginError> {
     let name = name.trim();
     let bad = name.is_empty() || name.starts_with(['/', '\\']) || name.contains(':') || name.split(['/', '\\']).any(|p| p.is_empty() || p == "." || p == "..");
@@ -89,7 +81,6 @@ fn text(v: &str) -> Cell {
     Cell::Text(v.to_owned())
 }
 
-/// The panel's rows: the settings first, then the last slice.
 fn show(doc: &Value, settings: &SliceSettings) -> Result<(), PluginError> {
     let mut rows: Vec<(String, String)> = vec![
         ("Axis mode".into(), settings.axis_mode.label().into()),
@@ -121,7 +112,6 @@ fn show(doc: &Value, settings: &SliceSettings) -> Result<(), PluginError> {
     ui::show_panel(PANEL, true)
 }
 
-/// Meshes by `model.mesh`, or by an STL export into the granted `output` folder.
 fn acquire_meshes(mode: &str, tolerance: f64, only: Option<&str>) -> Result<Vec<MeshSource>, PluginError> {
     let run = |command: &str, args: &str| commands::run(command, args).map_err(|e| describe(&e));
     let via_stl = || -> Result<Vec<MeshSource>, PluginError> {
@@ -133,7 +123,6 @@ fn acquire_meshes(mode: &str, tolerance: f64, only: Option<&str>) -> Result<Vec<
         "stl_export" => via_stl(),
         "model_mesh" => collect_meshes(&run, tolerance, only).map_err(from_collect),
         _ => match collect_meshes(&run, tolerance, only) {
-            // Too many triangles for `model.mesh` (it hands over at most 8192 corners): use the file.
             Err(CollectError::Command { reason, .. }) if only.is_none() => via_stl().map_err(|e| invalid("mesh_source", format!("model.mesh failed ({reason}) and the STL fallback failed too: {}", describe(&e)))),
             other => other.map_err(from_collect),
         },
@@ -188,7 +177,6 @@ fn import_profile(doc: &mut Value, settings: &mut SliceSettings, params: &Value)
     let object = profile.as_object().ok_or_else(|| invalid("profile_json", "a profile is a JSON object"))?;
     let name = name.map(str::to_owned).or_else(|| object.get("name").and_then(Value::as_str).map(str::to_owned)).unwrap_or_else(|| "imported".to_owned());
     let keys = object.len();
-    // Prove the profile slices-ready: resolving the config applies the same merge a slice does.
     let mut probe = settings.clone();
     probe.imported_profile = Some(profile.clone());
     probe.resolve_config().map_err(from_backend)?;
@@ -221,7 +209,6 @@ impl exports::craft::plugin::entry::Guest for Plugin {
                 reply
             }
             "slice" => {
-                // Form values apply to this slice only; `configure` is what saves them.
                 let mut run_settings = settings.clone();
                 run_settings.apply_form(&params).map_err(from_backend)?;
                 let reply = do_slice(&mut doc, &run_settings, &params)?;
@@ -245,7 +232,6 @@ fn column(key: &str, label: &str) -> Column {
 }
 
 impl exports::craft::plugin::ui_provider::Guest for Plugin {
-    /// The same panel as `runtime.ui` in plugin.json.
     fn describe() -> Declarations {
         let table = TableSpec {
             bind: "/summary".into(),

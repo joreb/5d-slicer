@@ -1,20 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
-//! The slicing settings a plugin stores with a design and hands to the backend.
 
 use crate::BackendError;
 use crate::presets;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
-/// How the machine moves. Only [`AxisMode::ThreeAxis`] slices today.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AxisMode {
     #[default]
     ThreeAxis,
-    /// 3+2: the part is indexed to a fixed tilt, then sliced three-axis.
     IndexedFiveAxis,
-    /// Simultaneous 5-axis toolpaths.
     ContinuousFiveAxis,
 }
 
@@ -29,16 +25,12 @@ impl AxisMode {
     }
 }
 
-/// How the two rotary axes are built (phase 2 reads this; phase 1 only stores it).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Kinematics {
-    /// Both rotary axes move the table.
     #[default]
     TableTable,
-    /// One rotary axis moves the head, one the table.
     HeadTable,
-    /// Both rotary axes move the head.
     HeadHead,
 }
 
@@ -46,11 +38,8 @@ pub enum Kinematics {
 pub struct RotaryAxisConfig {
     #[serde(default)]
     pub kinematics: Kinematics,
-    /// Names of the two rotary axes in G-code, for example `A`/`B` or `B`/`C`.
     pub axis_names: [char; 2],
-    /// Travel limits in degrees: `[min, max]` for each axis.
     pub limits_deg: [[f64; 2]; 2],
-    /// Distance from the pivot to the nozzle tip, mm.
     #[serde(default)]
     pub pivot_offset_mm: f64,
 }
@@ -78,8 +67,6 @@ fn default_preset() -> String {
     "generic_marlin2".to_owned()
 }
 
-/// What to slice with. Every field but the preset and the bed is optional: a missing one keeps
-/// the preset's (or the imported profile's, or the engine's) value.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct SliceSettings {
@@ -88,24 +75,17 @@ pub struct SliceSettings {
     pub gcode_flavor: Option<String>,
     pub layer_height: Option<f64>,
     pub wall_loops: Option<u32>,
-    /// `aegis` or `classic`.
     pub wall_generator: Option<String>,
-    /// 0 to 100.
     pub sparse_infill_density: Option<f64>,
-    /// An OrcaSlicer pattern name such as `gyroid`, `grid` or `crosshatch`.
     pub sparse_infill_pattern: Option<String>,
     pub enable_support: Option<bool>,
-    /// `normal(auto)` or `tree(auto)`.
     pub support_type: Option<String>,
-    /// `no_brim`, `outer_only`, `inner_only`, `outer_and_inner` or `auto_brim`.
     pub brim_type: Option<String>,
     pub nozzle_diameter: Option<f64>,
     pub nozzle_temperature: Option<f64>,
     pub bed_temperature: Option<f64>,
     pub bed: BedConfig,
-    /// A profile imported at run time (OrcaSlicer, Bambu Studio or SlicerX JSON).
     pub imported_profile: Option<Value>,
-    /// Raw Orca-key overrides, applied over the imported profile.
     pub extra_config: Option<Value>,
     pub rotary_axes: Option<RotaryAxisConfig>,
 }
@@ -135,7 +115,6 @@ impl Default for SliceSettings {
     }
 }
 
-/// Profile keys that describe the profile, not the print: left out of the engine's config.
 const PROFILE_META_KEYS: &[&str] = &["inherits", "from", "version", "name", "type", "setting_id", "base_id", "instantiation", "print_settings_id", "filament_settings_id", "printer_settings_id", "compatible_printers", "compatible_printers_condition", "is_custom_defined", "user_id", "updated_time", "description"];
 
 fn merge_object(target: &mut Map<String, Value>, from: &Value, what: &str, drop_meta: bool) -> Result<(), BackendError> {
@@ -175,8 +154,6 @@ fn form_flag(form: &Value, key: &str) -> Result<Option<bool>, BackendError> {
 }
 
 impl SliceSettings {
-    /// Applies the flat fields of a plugin form (the `input_schema` of the entries) over these
-    /// settings. A key the form leaves out keeps its value; blank text clears nothing.
     pub fn apply_form(&mut self, form: &Value) -> Result<(), BackendError> {
         if !form.is_object() {
             return Err(BackendError::Setting { key: "params".to_owned(), reason: "must be a JSON object".to_owned() });
@@ -223,14 +200,10 @@ impl SliceSettings {
         Ok(())
     }
 
-    /// Parses stored or user-entered settings from JSON. Missing keys keep their defaults and
-    /// keys this struct does not know are ignored (a caller's options may carry more).
     pub fn from_json(v: &Value) -> Result<Self, BackendError> {
         serde_json::from_value(v.clone()).map_err(|e| BackendError::Setting { key: "settings".to_owned(), reason: e.to_string() })
     }
 
-    /// The engine's config: the preset, then the imported profile, then `extra_config`, then the
-    /// typed fields, then the bed's `printable_area`.
     pub fn resolve_config(&self) -> Result<Value, BackendError> {
         let mut cfg = match presets::preset(&self.preset)? {
             Value::Object(m) => m,
