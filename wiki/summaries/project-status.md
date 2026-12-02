@@ -15,7 +15,7 @@ Where 5d-slicer stands on 2026-12-01: 3-axis slicing plugins for SolidCraft exis
 ## What exists
 - Rust workspace with three crates, see [crate architecture](../concepts/crate-architecture.md) ([repo snapshot](../raw/notes/repo-snapshot-2026-12-01.md)).
 - [slicer-backend](../entities/slicer-backend.md) slices **3-axis only**; `IndexedFiveAxis` and `ContinuousFiveAxis` return `UnsupportedAxisMode` ([repo snapshot](../raw/notes/repo-snapshot-2026-12-01.md)).
-- Plugin `slicerx-gcode` is built (.wasm + zip). Plugin `slicerx-studio` has only `plugin.json` ([hand-off](../raw/notes/claude-handoff-2026-12-01.md)).
+- Plugin `slicerx-gcode` is built (.wasm + zip). Plugin `slicerx-studio` is built too (2026-12-02, after a borrow-check fix in `import_profile`): `plugins/slicerx-studio.zip`, 4.4 MiB component.
 - Python stub package `5d-slicer` (placeholder description), empty README ([hand-off](../raw/notes/claude-handoff-2026-12-01.md)).
 
 ## Where we left off
@@ -24,9 +24,9 @@ The last Claude Code session (2026-12-01, a8667c54) only produced a hand-off doc
 ## Open tasks (Rakazo board)
 | Ref | Task | Priority |
 |---|---|---|
-| RAK-7 | Build/package slicerx-studio, see [build procedure](../procedures/build-solidcraft-plugins.md) | high |
-| RAK-8 | Initial git commit; rename master -> main | normal |
-| RAK-10 | Audit: no AGPL SlicerX profiles linked, see [licensing](../concepts/licensing-constraints.md) | normal |
+| ~~RAK-7~~ | Done 2026-12-02: slicerx-studio built and zipped, see [build procedure](../procedures/build-solidcraft-plugins.md) | high |
+| ~~RAK-8~~ | Done 2026-12-02: pushed to joreb/5d-slicer on `main` | normal |
+| ~~RAK-10~~ | Done 2026-12-02: profiles fetched on demand by `scripts/fetch-profiles.sh`, never bundled, see [licensing](../concepts/licensing-constraints.md) | normal |
 | RAK-9 | README + pyproject description, with SlicerX credit | low |
 
 ## Next phase (not yet ticketed)

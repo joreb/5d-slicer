@@ -187,6 +187,7 @@ fn import_profile(doc: &mut Value, settings: &mut SliceSettings, params: &Value)
     let profile: Value = serde_json::from_str(&raw).map_err(|e| invalid("profile_json", format!("not valid JSON: {e}")))?;
     let object = profile.as_object().ok_or_else(|| invalid("profile_json", "a profile is a JSON object"))?;
     let name = name.map(str::to_owned).or_else(|| object.get("name").and_then(Value::as_str).map(str::to_owned)).unwrap_or_else(|| "imported".to_owned());
+    let keys = object.len();
     // Prove the profile slices-ready: resolving the config applies the same merge a slice does.
     let mut probe = settings.clone();
     probe.imported_profile = Some(profile.clone());
@@ -198,7 +199,7 @@ fn import_profile(doc: &mut Value, settings: &mut SliceSettings, params: &Value)
         settings.imported_profile = Some(profile);
         doc["profile_name"] = json!(name);
     }
-    Ok(json!({"profile": name, "keys": object.len(), "active": activate}))
+    Ok(json!({"profile": name, "keys": keys, "active": activate}))
 }
 
 impl exports::craft::plugin::entry::Guest for Plugin {
