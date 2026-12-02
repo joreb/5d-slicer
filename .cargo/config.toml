@@ -1,0 +1,4 @@
+# The wasm32 build has no operating system to ask for random numbers. sx-core's Voronoi
+# builder links `getrandom`, which then needs a backend (slicer-backend provides one).
+[target.wasm32-unknown-unknown]
+rustflags = ["--cfg", 'getrandom_backend="custom"']

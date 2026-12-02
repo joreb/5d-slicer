@@ -1,0 +1,19 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Rust / plugin build output
+target/
+plugins/*/*.wasm
+plugins/*.zip
+
+# Cloned dependencies (used as path dependencies)
+slicerx/
+solidcraft/

@@ -1,0 +1,44 @@
+{
+  "id": "slicerx-gcode",
+  "name": "SlicerX G-code Exporter",
+  "version": "0.1.0",
+  "description": "Slices the visible bodies with SlicerX and writes G-code from File > Export. Three-axis; 5-axis is planned.",
+  "capabilities": ["formats@0.2"],
+  "runtime": {
+    "module": "slicerx-gcode.wasm",
+    "commands": ["document.inspect", "model.mesh"],
+    "entries": [
+      {
+        "name": "gcode",
+        "kind": "exporter",
+        "extensions": ["gcode"],
+        "label": "G-code (SlicerX)",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "preset": {"type": "string", "title": "Printer preset", "enum": ["generic_marlin2", "generic_klipper", "generic_bambu", "generic_reprap", "generic_voron"], "default": "generic_marlin2"},
+            "gcode_flavor": {"type": "string", "title": "G-code flavor (overrides the preset)", "enum": ["marlin", "marlin2", "klipper", "reprapfirmware", "bambu", "reprap", "repetier", "teacup", "makerware", "sailfish", "mach3", "machinekit", "smoothie", "no-extrusion", "griffin", "cheetah"]},
+            "layer_height": {"type": "number", "title": "Layer height", "default": 0.2, "minimum": 0.04, "maximum": 0.8, "unit": "mm"},
+            "wall_loops": {"type": "integer", "title": "Wall loops", "default": 3, "minimum": 1, "maximum": 20},
+            "wall_generator": {"type": "string", "title": "Wall generator", "enum": ["aegis", "classic"]},
+            "sparse_infill_density": {"type": "number", "title": "Infill density (%)", "default": 15, "minimum": 0, "maximum": 100},
+            "sparse_infill_pattern": {"type": "string", "title": "Infill pattern", "enum": ["rectilinear", "grid", "line", "triangles", "stars", "cubic", "adaptivecubic", "quartercubic", "supportcubic", "crosshatch", "honeycomb", "3dhoneycomb", "gyroid", "concentric", "lightning", "zigzag", "crosszag", "lockedzag", "tpmsd", "tpmsfk"], "default": "gyroid"},
+            "enable_support": {"type": "boolean", "title": "Supports", "default": false},
+            "support_type": {"type": "string", "title": "Support type", "enum": ["normal(auto)", "tree(auto)"]},
+            "brim_type": {"type": "string", "title": "Brim", "enum": ["no_brim", "outer_only", "inner_only", "outer_and_inner", "auto_brim"]},
+            "nozzle_diameter": {"type": "number", "title": "Nozzle diameter", "minimum": 0.1, "maximum": 2, "unit": "mm"},
+            "nozzle_temperature": {"type": "number", "title": "Nozzle temperature", "minimum": 150, "maximum": 400},
+            "bed_temperature": {"type": "number", "title": "Bed temperature", "minimum": 0, "maximum": 150},
+            "bed_width_mm": {"type": "number", "title": "Bed width", "default": 256, "minimum": 20, "unit": "mm"},
+            "bed_depth_mm": {"type": "number", "title": "Bed depth", "default": 256, "minimum": 20, "unit": "mm"},
+            "bed_height_mm": {"type": "number", "title": "Build height", "default": 250, "minimum": 5, "unit": "mm"},
+            "mesh_tolerance": {"type": "number", "title": "Mesh tolerance", "default": 0.05, "minimum": 0.005, "maximum": 1, "unit": "mm"},
+            "body": {"type": "string", "title": "Only this body (blank: every visible body)"},
+            "profile_json": {"type": "string", "title": "Imported profile (OrcaSlicer, Bambu Studio or SlicerX JSON)"}
+          }
+        }
+      }
+    ],
+    "limits": {"fuel": 50000000000, "memory_mib": 128, "deadline_ms": 30000}
+  }
+}

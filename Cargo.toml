@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+[workspace]
+resolver = "3"
+members = [
+  "crates/slicer-backend",
+  "crates/solidcraft-slicer-exporter",
+  "crates/solidcraft-slicer-studio",
+]
+# The two cloned repositories are workspaces of their own; they are used as path dependencies only.
+exclude = ["slicerx", "solidcraft", "src"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+rust-version = "1.98"
+publish = false
+
+# Small components: SolidCraft caps a command plugin's component at 16 MiB.
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+codegen-units = 1
+panic = "abort"

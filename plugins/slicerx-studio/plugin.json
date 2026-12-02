@@ -1,0 +1,116 @@
+{
+  "id": "slicerx-studio",
+  "name": "SlicerX Studio",
+  "version": "0.1.0",
+  "description": "A docked SlicerX slicing panel: settings saved in the design, OrcaSlicer/Bambu/SlicerX profile import, G-code to a folder you approve. Three-axis; 5-axis is planned.",
+  "capabilities": ["commands@0.2", "ui@0.1", "storage@0.1", "user-storage@0.1"],
+  "runtime": {
+    "module": "slicerx-studio.wasm",
+    "data_format": 1,
+    "commands": ["document.inspect", "model.mesh", "file.export_stl", "storage.get", "storage.set"],
+    "permissions": {
+      "command_groups": ["file"],
+      "files": [
+        {"name": "output", "read": true, "write": true},
+        {"name": "profiles", "read": true, "write": false}
+      ]
+    },
+    "entries": [
+      {
+        "name": "configure",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "axis_mode": {"type": "string", "title": "Axis mode", "enum": ["three_axis", "indexed_five_axis", "continuous_five_axis"], "default": "three_axis"},
+            "preset": {"type": "string", "title": "Printer preset", "enum": ["generic_marlin2", "generic_klipper", "generic_bambu", "generic_reprap", "generic_voron"], "default": "generic_marlin2"},
+            "gcode_flavor": {"type": "string", "title": "G-code flavor (overrides the preset)", "enum": ["marlin", "marlin2", "klipper", "reprapfirmware", "bambu", "reprap", "repetier", "teacup", "makerware", "sailfish", "mach3", "machinekit", "smoothie", "no-extrusion", "griffin", "cheetah"]},
+            "layer_height": {"type": "number", "title": "Layer height", "default": 0.2, "minimum": 0.04, "maximum": 0.8, "unit": "mm"},
+            "wall_loops": {"type": "integer", "title": "Wall loops", "default": 3, "minimum": 1, "maximum": 20},
+            "wall_generator": {"type": "string", "title": "Wall generator", "enum": ["aegis", "classic"]},
+            "sparse_infill_density": {"type": "number", "title": "Infill density (%)", "default": 15, "minimum": 0, "maximum": 100},
+            "sparse_infill_pattern": {"type": "string", "title": "Infill pattern", "enum": ["rectilinear", "grid", "line", "triangles", "stars", "cubic", "adaptivecubic", "quartercubic", "supportcubic", "crosshatch", "honeycomb", "3dhoneycomb", "gyroid", "concentric", "lightning", "zigzag", "crosszag", "lockedzag", "tpmsd", "tpmsfk"], "default": "gyroid"},
+            "enable_support": {"type": "boolean", "title": "Supports", "default": false},
+            "support_type": {"type": "string", "title": "Support type", "enum": ["normal(auto)", "tree(auto)"]},
+            "brim_type": {"type": "string", "title": "Brim", "enum": ["no_brim", "outer_only", "inner_only", "outer_and_inner", "auto_brim"]},
+            "nozzle_diameter": {"type": "number", "title": "Nozzle diameter", "minimum": 0.1, "maximum": 2, "unit": "mm"},
+            "nozzle_temperature": {"type": "number", "title": "Nozzle temperature", "minimum": 150, "maximum": 400},
+            "bed_temperature": {"type": "number", "title": "Bed temperature", "minimum": 0, "maximum": 150},
+            "bed_width_mm": {"type": "number", "title": "Bed width", "default": 256, "minimum": 20, "unit": "mm"},
+            "bed_depth_mm": {"type": "number", "title": "Bed depth", "default": 256, "minimum": 20, "unit": "mm"},
+            "bed_height_mm": {"type": "number", "title": "Build height", "default": 250, "minimum": 5, "unit": "mm"}
+          }
+        },
+        "slots": [{"kind": "ribbon", "name": "Model"}]
+      },
+      {
+        "name": "import_profile",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "profile_name": {"type": "string", "title": "Profile name"},
+            "profile_json": {"type": "string", "title": "Profile JSON (OrcaSlicer, Bambu Studio or SlicerX)"},
+            "profile_file": {"type": "string", "title": "Or a file in the profiles folder"},
+            "activate": {"type": "boolean", "title": "Use it for this design", "default": true}
+          }
+        },
+        "slots": [{"kind": "ribbon", "name": "Model"}]
+      },
+      {
+        "name": "slice",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "output_file": {"type": "string", "title": "G-code file (in the output folder)", "default": "output.gcode"},
+            "mesh_source": {"type": "string", "title": "Model source", "enum": ["auto", "model_mesh", "stl_export"], "default": "auto"},
+            "mesh_tolerance": {"type": "number", "title": "Mesh tolerance", "default": 0.05, "minimum": 0.005, "maximum": 1, "unit": "mm"},
+            "body": {"type": "string", "title": "Only this body (blank: every visible body)"},
+            "layer_height": {"type": "number", "title": "Layer height for this slice", "minimum": 0.04, "maximum": 0.8, "unit": "mm"}
+          }
+        },
+        "slots": [{"kind": "ribbon", "name": "Model"}]
+      },
+      {
+        "name": "refresh",
+        "effect": "read",
+        "input_schema": {"type": "object", "properties": {}}
+      }
+    ],
+    "ui": {
+      "ui_version": 1,
+      "panels": [
+        {
+          "id": "slicerx",
+          "title": "SlicerX",
+          "zones": ["right", "bottom"],
+          "layout": {
+            "root": 0,
+            "nodes": [
+              {"widget": {"group": [1, 2]}},
+              {"widget": {"toolbar": [
+                {"label": "Slice", "icon": null, "entry": "slice"},
+                {"label": "Configure", "icon": null, "entry": "configure"},
+                {"label": "Refresh", "icon": null, "entry": "refresh"}
+              ]}},
+              {"widget": {"table": {
+                "bind": "/summary",
+                "row_id": "id",
+                "columns": [
+                  {"key": "metric", "label": "Setting", "unit": null},
+                  {"key": "value", "label": "Value", "unit": null}
+                ],
+                "select": "none",
+                "on_select": null,
+                "on_edit": null
+              }}}
+            ]
+          }
+        }
+      ],
+      "workspaces": []
+    },
+    "limits": {"fuel": 50000000000, "memory_mib": 128, "deadline_ms": 30000}
+  }
+}

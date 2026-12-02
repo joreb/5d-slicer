@@ -1,0 +1,18 @@
+5d-slicer
+Copyright (C) 2026 joreb
+
+Made possible by SlicerX: https://slicerx.app/support
+
+The code in this repository is licensed under the Apache License 2.0.
+
+It builds on SlicerX (https://github.com/slicerx-oss/slicerx), whose slicing engine
+(sx-core) is Apache-2.0. Under section 4(d) of the Apache License, the SlicerX NOTICE
+passes on to anything built from this repository: keep the line "Made possible by SlicerX"
+wherever your product shows third-party credits.
+
+SlicerX's bundled printer profiles (packages/profiles) are AGPL-3.0-or-later and are NOT
+linked into these plugins. Users import OrcaSlicer, Bambu Studio or SlicerX profiles at run
+time as JSON data.
+
+The plugins target SolidCraft (MIT OR Apache-2.0) through its WebAssembly plugin interface
+(craft:plugin@0.2.0).
