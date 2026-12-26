@@ -1,13 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Reading the open design through SolidCraft's commands (`document.inspect`, `model.mesh`).
-//!
-//! The functions take the command runner as a closure, so the plugins pass
-//! `craft::plugin::commands::run` and the tests pass a fake.
 
 use crate::MeshSource;
 use serde_json::{Value, json};
 
-/// A command runner: command id and JSON arguments in, JSON reply or the failure text out.
 pub type RunCommand<'a> = &'a dyn Fn(&str, &str) -> Result<String, String>;
 
 #[derive(Debug, thiserror::Error)]
@@ -27,7 +22,6 @@ fn run_json(run: RunCommand<'_>, command: &str, args: &Value) -> Result<Value, C
     serde_json::from_str(&text).map_err(|e| CollectError::Reply(leak(command), e.to_string()))
 }
 
-/// The command names are a handful of literals; this keeps the error type `'static`.
 fn leak(command: &str) -> &'static str {
     match command {
         "document.inspect" => "document.inspect",
@@ -36,7 +30,6 @@ fn leak(command: &str) -> &'static str {
     }
 }
 
-/// The names of the visible bodies, in the model's order.
 pub fn visible_bodies(run: RunCommand<'_>) -> Result<Vec<String>, CollectError> {
     let reply = run_json(run, "document.inspect", &json!({"bodies": true, "timeline": false}))?;
     let list = reply.get("bodies").and_then(Value::as_array).ok_or_else(|| CollectError::Reply("document.inspect", "no `bodies` list".to_owned()))?;
@@ -47,7 +40,6 @@ pub fn visible_bodies(run: RunCommand<'_>) -> Result<Vec<String>, CollectError> 
         .collect())
 }
 
-/// One body's mesh from `model.mesh`, in millimeters.
 pub fn body_mesh(run: RunCommand<'_>, body: &str, tolerance: f64) -> Result<MeshSource, CollectError> {
     let reply = run_json(run, "model.mesh", &json!({"body": body, "tolerance": tolerance}))?;
     let bad = |what: &str| CollectError::Reply("model.mesh", what.to_owned());
@@ -58,7 +50,6 @@ pub fn body_mesh(run: RunCommand<'_>, body: &str, tolerance: f64) -> Result<Mesh
         .iter()
         .map(|p| {
             let c = p.as_array().filter(|c| c.len() == 3)?;
-            // f32 is plenty for a printed part, and it is what the slicer holds.
             Some([c[0].as_f64()? as f32, c[1].as_f64()? as f32, c[2].as_f64()? as f32])
         })
         .collect::<Option<Vec<_>>>()
@@ -78,7 +69,6 @@ pub fn body_mesh(run: RunCommand<'_>, body: &str, tolerance: f64) -> Result<Mesh
     Ok(MeshSource::Indexed { name: body.to_owned(), positions, triangles })
 }
 
-/// The meshes of every visible body (or of the one named), as the slicer takes them.
 pub fn collect_meshes(run: RunCommand<'_>, tolerance: f64, only: Option<&str>) -> Result<Vec<MeshSource>, CollectError> {
     let mut names = visible_bodies(run)?;
     if let Some(only) = only.filter(|s| !s.trim().is_empty()) {

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-//! The slicing backend: meshes and settings in, G-code, preview and statistics out.
 
 use crate::config::{AxisMode, SliceSettings};
 use crate::BackendError;
@@ -8,12 +7,9 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use sx_core::api::{self, Mesh, MeshPart, Progress, Stage};
 
-/// One model to put on the plate.
 #[derive(Debug, Clone)]
 pub enum MeshSource {
-    /// Triangles in millimeters, Z up, counterclockwise seen from outside (SolidCraft's `model.mesh`).
     Indexed { name: String, positions: Vec<[f32; 3]>, triangles: Vec<[u32; 3]> },
-    /// A model file's bytes (STL, 3MF, OBJ), read by the engine.
     Bytes { name: String, file_name: String, data: Vec<u8> },
 }
 
@@ -50,7 +46,6 @@ impl MeshSource {
     }
 }
 
-/// What to slice and what to produce.
 #[derive(Debug, Clone)]
 pub struct SliceJob {
     pub meshes: Vec<MeshSource>,
@@ -66,11 +61,9 @@ impl SliceJob {
     }
 }
 
-/// The result of a slice.
 #[derive(Debug, Clone, Default)]
 pub struct SliceOutcome {
     pub gcode: Vec<u8>,
-    /// SXPV preview bytes; empty unless asked for.
     pub preview: Vec<u8>,
     pub layer_count: u32,
     pub time_s: f64,
@@ -83,18 +76,14 @@ pub struct SliceOutcome {
 type ProgressFn<'a> = &'a (dyn Fn(f32, &str) + Sync);
 type CancelFn<'a> = &'a (dyn Fn() -> bool + Sync);
 
-/// Anything that turns a [`SliceJob`] into G-code. A 5-axis engine implements this later.
 pub trait SlicerBackend {
-    /// Slices; `progress(fraction 0..1, stage)` is called often and `cancelled()` is asked per layer.
     fn slice_with_hooks(&self, job: &SliceJob, progress: ProgressFn<'_>, cancelled: CancelFn<'_>) -> Result<SliceOutcome, BackendError>;
 
-    /// Slices without progress or cancellation.
     fn slice(&self, job: &SliceJob) -> Result<SliceOutcome, BackendError> {
         self.slice_with_hooks(job, &|_, _| {}, &|| false)
     }
 }
 
-/// The three-axis backend over `sx-core`.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct SlicerXBackend;
 

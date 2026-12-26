@@ -1,9 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-//! A slicing backend over `sx-core` (SlicerX).
-//!
-//! The settings model ([`config::SliceSettings`]) already names the 5-axis modes and the rotary
-//! axes, so SolidCraft plugins can store and show them now; the backend slices three-axis only
-//! and refuses the others with [`BackendError::UnsupportedAxisMode`].
 
 pub mod backend;
 pub mod config;
@@ -16,7 +11,6 @@ mod tests;
 pub use backend::{MeshSource, SliceJob, SliceOutcome, SlicerBackend, SlicerXBackend};
 pub use config::{AxisMode, BedConfig, RotaryAxisConfig, SliceSettings};
 
-/// Everything the backend can refuse or fail at.
 #[derive(Debug, thiserror::Error)]
 pub enum BackendError {
     #[error("{0} slicing is not available yet: this backend slices three-axis only (5-axis is the next phase)")]
@@ -44,10 +38,6 @@ impl From<sx_core::api::Error> for BackendError {
     }
 }
 
-/// The random source `getrandom` asks for when its backend is `custom` (set for wasm32 in
-/// `.cargo/config.toml`). The wall generator's skip list asks for random numbers to balance
-/// itself; the results do not depend on them, so a fixed sequence keeps every run the same.
-/// Same function as `sx-wasm` carries (slicerx/packages/core/wasm/src/lib.rs).
 #[cfg(all(target_arch = "wasm32", getrandom_backend = "custom"))]
 mod wasm_random {
     #[unsafe(no_mangle)]

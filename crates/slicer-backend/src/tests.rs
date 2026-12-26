@@ -2,7 +2,6 @@
 use crate::{AxisMode, BackendError, MeshSource, SliceJob, SliceSettings, SlicerBackend, SlicerXBackend};
 use serde_json::json;
 
-/// A cube `size` mm on a side, twelve triangles, outward facing.
 fn cube(size: f32) -> MeshSource {
     let s = size;
     let positions = vec![
@@ -17,17 +16,17 @@ fn cube(size: f32) -> MeshSource {
     ];
     let triangles = vec![
         [0, 2, 1],
-        [0, 3, 2], // bottom
+        [0, 3, 2],
         [4, 5, 6],
-        [4, 6, 7], // top
+        [4, 6, 7],
         [0, 1, 5],
-        [0, 5, 4], // front
+        [0, 5, 4],
         [1, 2, 6],
-        [1, 6, 5], // right
+        [1, 6, 5],
         [2, 3, 7],
-        [2, 7, 6], // back
+        [2, 7, 6],
         [3, 0, 4],
-        [3, 4, 7], // left
+        [3, 4, 7],
     ];
     MeshSource::Indexed { name: "cube".to_owned(), positions, triangles }
 }
@@ -51,7 +50,6 @@ fn a_cube_slices_with_each_preset() {
 fn an_imported_profile_changes_the_slice_and_typed_fields_win() {
     let base = slice(SliceSettings::default());
     let imported = SliceSettings {
-        // Orca-style: strings, arrays and profile metadata the engine does not need.
         imported_profile: Some(json!({"name": "My 0.16", "inherits": "x", "layer_height": "0.16", "sparse_infill_pattern": "gyroid", "wall_loops": "4"})),
         ..SliceSettings::default()
     };

@@ -1,8 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-//! SolidCraft exporter plugin: File > Export > "G-code (SlicerX)".
-//!
-//! Reads the visible bodies through `document.inspect` and `model.mesh`, slices them three-axis
-//! with SlicerX and returns the G-code bytes. SolidCraft writes the file where the user chose.
 
 wit_bindgen::generate!({ path: "wit", world: "exporter-plugin" });
 
@@ -62,7 +58,6 @@ impl Guest for Plugin {
 
         let last = AtomicU32::new(u32::MAX);
         let progress = |fraction: f32, stage: &str| {
-            // One host call per percent at most.
             let percent = (fraction.clamp(0.0, 1.0) * 100.0) as u32;
             if last.swap(percent, Ordering::Relaxed) != percent {
                 control::progress(fraction, stage);
